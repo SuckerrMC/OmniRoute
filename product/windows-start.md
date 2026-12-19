@@ -11,9 +11,16 @@ node scripts/dev/agent-os-inventory.mjs
 ```
 
 The script reads `config/agent-os.json` and queries the local model catalog only.
-It uses `ANTHROPIC_AUTH_TOKEN` from the current process when authentication is
-required. Use your existing local credential handling; do not paste tokens into
-chat, Git or the configuration file. A failed query changes no settings.
+When authentication is required, it reads `OPENAI_API_KEY` from the current
+process environment. This must be an **OmniRoute client API key** created in the
+local Dashboard under **API Keys** — it is not an Anthropic/provider account key.
+OmniRoute documents `OPENAI_API_KEY` as the standard client variable for its
+OpenAI-compatible gateway. If it is missing or invalid, the request fails closed;
+no settings are changed.
+
+Use your existing secure local secret-injection method to provide the variable.
+Do not put the key in `config/agent-os.json`, source files, PowerShell scripts,
+chat, Git or logs. Never print it for troubleshooting.
 
 Inspect your enabled models and their account-specific free quotas in OmniRoute.
 Only after verification, put their exact IDs in `verifiedFreeModels` and assign
