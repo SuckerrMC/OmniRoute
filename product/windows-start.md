@@ -4,23 +4,29 @@ This branch prepares repository rules. It has not changed your running installat
 Review and merge the fork change before bringing it into your Windows checkout.
 Keep local uncommitted work and existing Claude settings intact.
 
-From the repository directory in PowerShell:
+From the repository directory in PowerShell, create a local `.env` file (never commit
+it) containing your OmniRoute client key, then run:
 
 ```powershell
-node scripts/dev/agent-os-inventory.mjs
+node --env-file=.env scripts/dev/agent-os-inventory.mjs
 ```
 
-The script reads `config/agent-os.json` and queries the local model catalog only.
-When authentication is required, it reads `OPENAI_API_KEY` from the current
-process environment. This must be an **OmniRoute client API key** created in the
-local Dashboard under **API Keys** — it is not an Anthropic/provider account key.
-OmniRoute documents `OPENAI_API_KEY` as the standard client variable for its
-OpenAI-compatible gateway. If it is missing or invalid, the request fails closed;
-no settings are changed.
+Node.js 24.21.0 was confirmed on the operator's Windows machine; Node's
+`--env-file` option supplies the variable to the script without putting the secret
+in a command argument or PowerShell history. The repository's `.gitignore`
+ignores `.env*`. If using another checkout, verify that `.env` is ignored before
+saving credentials there.
 
-Use your existing secure local secret-injection method to provide the variable.
-Do not put the key in `config/agent-os.json`, source files, PowerShell scripts,
-chat, Git or logs. Never print it for troubleshooting.
+The script reads `config/agent-os.json` and queries the local model catalog only.
+It reads `OPENAI_API_KEY` from the process environment. This must be an
+**OmniRoute client API key** created in the local Dashboard under **API Keys** —
+it is not an Anthropic/provider account key. OmniRoute documents
+`OPENAI_API_KEY` as the standard client variable for its OpenAI-compatible
+gateway. If it is missing or invalid, the request fails closed; no settings change.
+
+Keep the `.env` file local. Do not put the key in `config/agent-os.json`, source
+files, PowerShell scripts, chat, Git or logs. Never print it for troubleshooting.
+Do not add `.env` to an exception in `.gitignore`.
 
 Inspect your enabled models and their account-specific free quotas in OmniRoute.
 Only after verification, put their exact IDs in `verifiedFreeModels` and assign
