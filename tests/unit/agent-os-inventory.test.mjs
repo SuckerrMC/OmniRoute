@@ -1,12 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { inspectModels } from "../../scripts/dev/agent-os-inventory.mjs";
+import { getGatewayToken, inspectModels } from "../../scripts/dev/agent-os-inventory.mjs";
 
 const config = {
   gateway: "http://127.0.0.1:20128",
   roles: { coder: "free/a", tester: "missing", reviewer: "paid/b" },
   verifiedFreeModels: ["free/a"],
 };
+
+test("CLI reads the OmniRoute client key and never substitutes an upstream provider token", () => {
+  assert.equal(
+    getGatewayToken({ OPENAI_API_KEY: "omniroute-key", ANTHROPIC_AUTH_TOKEN: "provider-token" }),
+    "omniroute-key"
+  );
+  assert.equal(getGatewayToken({ ANTHROPIC_AUTH_TOKEN: "provider-token" }), undefined);
+});
+
 test("inventory uses GET discovery and keeps availability separate from pricing", async () => {
   let called = 0;
   const result = await inspectModels(config, "test-token", async (url, options) => {
@@ -25,6 +34,7 @@ test("inventory uses GET discovery and keeps availability separate from pricing"
   assert.equal(result.roles.architect.status, "unassigned");
   assert.ok(!JSON.stringify(result).includes("test-token"));
 });
+
 test("rejects non-loopback URLs before transmitting credentials", async () => {
   for (const gateway of [
     "https://example.org",
@@ -41,12 +51,14 @@ test("rejects non-loopback URLs before transmitting credentials", async () => {
     );
   }
 });
+
 test("does not expose upstream error bodies", async () => {
   await assert.rejects(
     inspectModels(config, null, async () => new Response("secret-provider-error", { status: 401 })),
     /HTTP 401/
   );
 });
+
 test("rejects malformed catalogs", async () => {
   await assert.rejects(
     inspectModels(config, null, async () => Response.json({ data: [{ name: "bad" }] })),
